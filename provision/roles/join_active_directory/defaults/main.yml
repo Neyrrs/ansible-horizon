@@ -1,0 +1,5 @@
+---
+ad_domain: agam.lab
+ad_ou: "OU=kpei-test,DC=agam,DC=lab"
+ad_dns_domain: agam.lab
+ad_join_password: "P@ssw0rd"

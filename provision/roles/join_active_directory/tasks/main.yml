@@ -1,0 +1,10 @@
+---
+- name: Join the Windows host to Active Directory
+  microsoft.ad.membership:
+    dns_domain_name: "{{ ad_domain }}"
+    domain_admin_user: "{{ ad_join_user }}"
+    domain_admin_password: "{{ ad_join_password }}"
+    domain_ou_path: "{{ ad_ou }}"
+    state: domain
+    reboot: "{{ true }}"
+  no_log: true
