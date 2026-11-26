@@ -1,0 +1,78 @@
+---
+- name: Initialize tracking for the current VM
+  ansible.builtin.set_fact:
+    vm_result:
+      name: "{{ vm_name }}"
+      node: "{{ proxmox_node }}"
+      vmid: null
+      power_state: unknown
+      result: pending
+
+- name: Clone, start, and verify {{ vm_name }}
+  block:
+    - name: Clone the Proxmox template
+      community.proxmox.proxmox_kvm:
+        node: "{{ proxmox_node }}"
+        clone: "{{ proxmox_template }}"
+        name: "{{ vm_name }}"
+        storage: "{{ proxmox_storage }}"
+        timeout: "{{ proxmox_clone_timeout | int }}"
+        state: present
+      no_log: true
+      register: clone
+
+    - name: Verify that the clone returned a VMID
+      ansible.builtin.assert:
+        that:
+          - (clone.vmid | int) > 0
+        fail_msg: "Proxmox did not return a VMID for {{ vm_name }}."
+
+    - name: Record the VMID returned by Proxmox
+      ansible.builtin.set_fact:
+        vm_result: "{{ vm_result | combine({'vmid': clone.vmid | int, 'result': 'cloned'}) }}"
+
+    - name: Power on the cloned VM
+      community.proxmox.proxmox_kvm:
+        node: "{{ proxmox_node }}"
+        vmid: "{{ vm_result.vmid }}"
+        state: started
+      no_log: true
+
+    - name: Record that the power-on task succeeded
+      ansible.builtin.set_fact:
+        vm_result: "{{ vm_result | combine({'result': 'started'}) }}"
+
+    - name: Read the VM power state from Proxmox
+      community.proxmox.proxmox_vm_info:
+        node: "{{ proxmox_node }}"
+        type: qemu
+        vmid: "{{ vm_result.vmid }}"
+      no_log: true
+      register: vm_info
+
+    - name: Record the observed power state
+      vars:
+        power_state: "{{ (vm_info.proxmox_vms | first | default({})).status | default('unknown') }}"
+      ansible.builtin.set_fact:
+        vm_result: >-
+          {{ vm_result | combine({
+            'power_state': power_state,
+            'result': 'running' if power_state == 'running' else 'not_running'
+          }) }}
+  rescue:
+    - name: Record the failure based on the last completed step
+      vars:
+        failure_by_result:
+          pending: clone_failed
+          cloned: start_failed
+          started: status_check_failed
+      ansible.builtin.set_fact:
+        vm_result: "{{ vm_result | combine({'result': failure_by_result[vm_result.result]}) }}"
+
+    - name: Report the failed provisioning step and continue the batch
+      ansible.builtin.debug:
+        msg: "{{ vm_name }} failed at '{{ ansible_failed_task.name }}'."
+  always:
+    - name: Add the VM result to the batch
+      ansible.builtin.set_fact:
+        provision_results: "{{ provision_results + [vm_result] }}"

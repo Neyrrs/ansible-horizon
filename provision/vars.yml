@@ -1,0 +1,3 @@
+proxmox_node: argi-proxmox
+proxmox_storage: 'local-lvm'
+proxmox_template: "ezwan-rhel-9-template"
