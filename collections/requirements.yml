@@ -1,0 +1,8 @@
+---
+collections:
+  - name: vendor/community-proxmox-2.0.0.tar.gz
+    type: file
+  - name: vendor/microsoft-ad-1.12.1.tar.gz
+    type: file
+  - name: vendor/ansible-windows-2.8.0.tar.gz
+    type: file

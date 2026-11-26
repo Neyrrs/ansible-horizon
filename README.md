@@ -1,0 +1,80 @@
+# Omnissa Automate
+
+Playbook Ansible ini membuat VM Windows untuk VDI di Proxmox dan memasukkannya
+ke Active Directory. Playbook meminta jumlah VM, mengkloning dan menyalakan
+setiap VM, membaca IPv4 dari QEMU Guest Agent, lalu mengatur DNS dan menjalankan
+domain join lewat WinRM. Ringkasan di akhir menampilkan status setiap VM.
+Lihat [FLOW.md](FLOW.md) untuk alur provisioning.
+
+## 1. Siapkan controller
+
+Controller adalah mesin tempat `ansible-playbook` dijalankan. Siapkan Python 3.10
+atau lebih baru, `ansible-core` minimal 2.17, dan library Python
+`proxmoxer>=2.3`, `requests`, serta `pywinrm`. Semua library harus tersedia di
+Python yang digunakan Ansible.
+
+Jika paket tersebut tersedia di pengelola paket OS, gunakan paket OS. Jika perlu
+memasang lewat pip, contoh berikut menyimpan paket di direktori pengguna tanpa
+venv atau perubahan pada Python sistem. Jalankan dua perintah `export` lagi saat
+membuka shell baru untuk menjalankan proyek.
+
+```sh
+python3 -m pip install --target "$HOME/.local/share/omnissa-ansible" \
+  'ansible-core>=2.17' 'proxmoxer>=2.3' requests pywinrm
+export PYTHONPATH="$HOME/.local/share/omnissa-ansible${PYTHONPATH:+:$PYTHONPATH}"
+export PATH="$HOME/.local/share/omnissa-ansible/bin:$PATH"
+ansible --version
+```
+
+## 2. Install collection
+
+Dari root repo, jalankan perintah berikut. Ketiga collection
+(`community.proxmox`, `microsoft.ad`, dan `ansible.windows`) dipasang offline dari
+tarball di [vendor/](vendor/). Hasil ekstraksi masuk ke
+`collections/ansible_collections/` dan diabaikan oleh Git.
+
+```sh
+ansible-galaxy collection install -r collections/requirements.yml -p collections
+```
+
+## 3. Sesuaikan Proxmox, Windows, dan Active Directory
+
+- Di [vars/vars.yml](vars/vars.yml), sesuaikan alamat API Proxmox, akun API,
+  node, storage, dan nama template Windows. Akun API perlu izin untuk clone,
+  menyalakan VM, dan membaca status serta informasi jaringan guest.
+- Atur `ad_dns_server`, `ad_domain`, dan `ad_ou` sesuai lingkungan. Nilai bisa
+  ditambahkan ke `vars/vars.yml` untuk menggantikan default role.
+- Siapkan template Windows dengan QEMU Guest Agent aktif di Windows dan
+  di konfigurasi VM Proxmox. VM hasil clone perlu IPv4 dari DHCP atau konfigurasi
+  statis. Controller perlu akses ke API Proxmox dan WinRM pada VM (HTTP port
+  5985 dengan NTLM). VM perlu akses ke DNS dan domain controller.
+
+## 4. Siapkan kredensial dengan Ansible Vault
+
+Lihat [vars/vault.example.yml](vars/vault.example.yml) untuk nama variabel.
+Vault perlu berisi password akun API Proxmox, akun admin lokal Windows untuk
+WinRM, dan akun Active Directory yang berhak join komputer ke OU tujuan.
+
+Untuk mengubah vault yang sudah ada, gunakan password vault saat ini.
+
+```sh
+ansible-vault edit vars/vault.yml
+```
+
+Jika `vars/vault.yml` belum ada, buat dengan `ansible-vault create vars/vault.yml`,
+lalu isi variabel sesuai contoh. Simpan kredensial hanya di file terenkripsi.
+
+## 5. Jalankan playbook
+
+Dari root repo, periksa sintaks, lalu jalankan playbook. `-i localhost,` memakai
+controller sebagai target awal. Biarkan koma setelah `localhost`.
+
+```sh
+ansible-playbook -i localhost, playbook.yml --syntax-check --ask-vault-pass
+ansible-playbook -i localhost, playbook.yml --ask-vault-pass
+```
+
+Masukkan password vault dan jumlah VM saat diminta. Untuk langsung menentukan
+jumlah VM, tambahkan `-e survey_vm_count=2` pada perintah kedua. Setiap run
+membuat batch baru. Cek ringkasan VM dan status domain join sebelum menjalankan
+ulang batch yang gagal karena VM yang sudah berhasil dibuat tetap ada.
