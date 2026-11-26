@@ -6,6 +6,8 @@
       node: "{{ proxmox_node }}"
       vmid: null
       power_state: unknown
+      guest_ip: null
+      ad_join_state: pending
       result: pending
 
 - name: Clone, start, and verify {{ vm_name }}
@@ -19,6 +21,7 @@
         timeout: "{{ proxmox_clone_timeout | int }}"
         state: present
       no_log: true
+      environment: "{{ proxmox_environment }}"
       register: clone
 
     - name: Verify that the clone returned a VMID
@@ -37,6 +40,7 @@
         vmid: "{{ vm_result.vmid }}"
         state: started
       no_log: true
+      environment: "{{ proxmox_environment }}"
 
     - name: Record that the power-on task succeeded
       ansible.builtin.set_fact:
@@ -48,6 +52,7 @@
         type: qemu
         vmid: "{{ vm_result.vmid }}"
       no_log: true
+      environment: "{{ proxmox_environment }}"
       register: vm_info
 
     - name: Record the observed power state
@@ -57,8 +62,13 @@
         vm_result: >-
           {{ vm_result | combine({
             'power_state': power_state,
+            'ad_join_state': 'pending' if power_state == 'running' else 'skipped',
             'result': 'running' if power_state == 'running' else 'not_running'
           }) }}
+
+    - name: Join the provisioned VM to Active Directory
+      ansible.builtin.include_tasks: join_vm.yml
+      when: vm_result.power_state == 'running'
   rescue:
     - name: Record the failure based on the last completed step
       vars:
@@ -66,8 +76,13 @@
           pending: clone_failed
           cloned: start_failed
           started: status_check_failed
+          running: ad_join_failed
       ansible.builtin.set_fact:
-        vm_result: "{{ vm_result | combine({'result': failure_by_result[vm_result.result]}) }}"
+        vm_result: >-
+          {{ vm_result | combine({
+            'result': failure_by_result[vm_result.result],
+            'ad_join_state': 'failed' if vm_result.result == 'running' else 'skipped'
+          }) }}
 
     - name: Report the failed provisioning step and continue the batch
       ansible.builtin.debug:

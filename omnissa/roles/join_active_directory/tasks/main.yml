@@ -8,3 +8,10 @@
     state: domain
     reboot: true
   no_log: true
+  ignore_unreachable: true
+  register: ad_membership
+
+- name: Fail the domain join if Windows could not be reached
+  ansible.builtin.fail:
+    msg: "The Windows guest became unreachable during the domain join."
+  when: ad_membership is unreachable

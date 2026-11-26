@@ -1,4 +1,4 @@
 ---
-ad_domain: agam.lab
+ad_domain: argi-ad.argi.local
 ad_ou: "OU=kpei-test,DC=agam,DC=lab"
 ad_dns_domain: agam.lab
