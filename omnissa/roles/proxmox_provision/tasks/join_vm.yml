@@ -1,31 +1,32 @@
 ---
-- name: Wait for an IPv4 address from the QEMU Guest Agent
-  community.proxmox.proxmox_vm_info:
-    node: "{{ proxmox_node }}"
-    type: qemu
-    vmid: "{{ vm_result.vmid }}"
-    network: true
-  environment: "{{ proxmox_environment }}"
-  no_log: true
-  register: guest_info
+- name: Find the Windows guest IP
   vars:
-    guest_ipv4_addresses: &guest_ipv4_addresses >-
-      {{ guest_info.proxmox_vms | default([])
-         | map(attribute='network', default=[]) | flatten
+    guest_vm: "{{ guest_info.proxmox_vms | default([]) | first | default({}) }}"
+    guest_interfaces: "{{ guest_vm.network | default([]) }}"
+    guest_ip: >-
+      {{ guest_interfaces
          | map(attribute='ip-addresses', default=[]) | flatten
          | selectattr('ip-address-type', 'equalto', 'ipv4')
          | map(attribute='ip-address')
          | reject('match', '^(0[.]|127[.]|169[.]254[.])')
-         | list }}
-  until: guest_info is succeeded and guest_ipv4_addresses | length > 0
-  retries: 60
-  delay: 5
+         | first | default('') }}
+  block:
+    - name: Wait for the QEMU Guest Agent to report an IPv4 address
+      community.proxmox.proxmox_vm_info:
+        node: "{{ proxmox_node }}"
+        type: qemu
+        vmid: "{{ vm_result.vmid }}"
+        network: true
+      environment: "{{ proxmox_environment }}"
+      no_log: true
+      register: guest_info
+      until: guest_info is succeeded and guest_ip != ''
+      retries: 60
+      delay: 5
 
-- name: Record the discovered guest address
-  vars:
-    guest_ipv4_addresses: *guest_ipv4_addresses
-  ansible.builtin.set_fact:
-    vm_result: "{{ vm_result | combine({'guest_ip': guest_ipv4_addresses | first}) }}"
+    - name: Save the guest IP
+      ansible.builtin.set_fact:
+        vm_result: "{{ vm_result | combine({'guest_ip': guest_ip}) }}"
 
 - name: Connect to the new Windows guest and join the domain
   vars:
