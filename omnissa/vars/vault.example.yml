@@ -1,0 +1,11 @@
+---
+# Password akun API Proxmox yang ditentukan di vars.yml.
+vault_proxmox_password: "<password-proxmox>"
+
+# Akun admin lokal pada template Windows untuk koneksi WinRM.
+windows_guest_user: '<akun-admin-lokal>'
+windows_guest_password: "<password-admin-lokal>"
+
+# Akun domain dengan izin join komputer ke Active Directory.
+ad_join_user: 'DOMAIN\akun-join'
+ad_join_password: "<password-akun-join>"
