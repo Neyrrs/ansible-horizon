@@ -1,4 +1,4 @@
 ---
 proxmox_clone_timeout: 1800
 proxmox_vm_prefix: vdi
-proxmox_max_vm_count: 20
+proxmox_max_vm_count: 1000

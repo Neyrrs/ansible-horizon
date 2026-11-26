@@ -6,5 +6,5 @@
     domain_admin_password: "{{ ad_join_password }}"
     domain_ou_path: "{{ ad_ou }}"
     state: domain
-    reboot: "{{ true }}"
+    reboot: true
   no_log: true
