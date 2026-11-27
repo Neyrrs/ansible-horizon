@@ -3,3 +3,7 @@ proxmox_storage: 'local-lvm'
 proxmox_template: "ezwan-rhel-9-template"
 proxmox_api_host: "10.100.36.216:8006"
 proxmox_api_user: "root@pam"
+
+# Sesuaikan alamat server dan path installer di template Windows.
+horizon_connection_server: 'argi-horizon.argi.local'
+horizon_agent_installer_path: 'C:\Installers\Horizon-Agent.exe'

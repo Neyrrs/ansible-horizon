@@ -61,4 +61,3 @@
         that:
           - provision_results | selectattr('horizon_join_state', 'equalto', 'failed') | list | length == 0
         fail_msg: Some VMs failed Horizon registration. See the per-VM results above.
-      when: horizon_registration_enabled | default(false) | bool

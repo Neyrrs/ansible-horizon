@@ -85,11 +85,10 @@ ulang batch yang gagal karena VM yang sudah berhasil dibuat tetap ada.
 
 ## 6. Daftarkan VDI ke Horizon Connection Server
 
-Untuk mengaktifkan registrasi setelah join AD, tambahkan konfigurasi berikut ke
-`vars/vars.yml` dan sesuaikan nama server serta path installer di dalam template Windows.
+Registrasi berjalan setelah VDI berhasil join AD. Sesuaikan nama server dan
+path installer di dalam template Windows lewat `vars/vars.yml`.
 
 ```yaml
-horizon_registration_enabled: true
 horizon_connection_server: horizon.example.local
 horizon_agent_installer_path: 'C:\Installers\Horizon-Agent.exe'
 ```

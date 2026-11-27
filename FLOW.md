@@ -5,7 +5,7 @@
 3. Ansible menunggu QEMU Guest Agent melaporkan IPv4 Windows dari DHCP dan mengabaikan alamat loopback serta link-local.
 4. Ansible mengatur DNS Active Directory di Windows lewat WinRM.
 5. Windows join domain.
-6. Jika registrasi Horizon diaktifkan, Ansible menjalankan installer Horizon Agent yang sudah ada di template. Playbook menampilkan hasil tiap VM.
+6. Setelah join domain berhasil, Ansible menjalankan installer Horizon Agent yang sudah ada di template. Playbook menampilkan hasil tiap VM.
 
 ## Kendala
 
