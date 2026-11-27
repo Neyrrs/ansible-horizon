@@ -6,9 +6,17 @@
       - (survey_vdi_count | default(0) | int) <= (proxmox_max_vm_count | int)
     fail_msg: "Set survey_vdi_count to an integer from 1 to {{ proxmox_max_vm_count }}."
 
+- name: Verify that the Proxmox API password is configured
+  ansible.builtin.assert:
+    that:
+      - proxmox_environment.PROXMOX_PASSWORD | length > 0
+    fail_msg: Set vault_proxmox_password in vars/vault.yml or export PROXMOX_PASSWORD before running the playbook.
+    quiet: true
+  when: not ansible_check_mode
+
 - name: Create a batch ID from the current UTC time
   ansible.builtin.set_fact:
-    provision_batch_id: "{{ now(utc=true) }}"
+    provision_batch_id: "{{ now(utc=true, fmt='%Y%m%d%H%M%S%f') }}"
     provision_results: []
 
 - name: Provision and configure each requested VM
