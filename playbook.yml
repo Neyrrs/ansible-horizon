@@ -7,8 +7,8 @@
     - ./vars/vars.yml
     - ./vars/vault.yml
   vars_prompt:
-    - name: survey_vm_count
-      prompt: "Berapa VM yang ingin dibuat?"
+    - name: survey_vdi_count
+      prompt: "Berapa VDI yang ingin dibuat?"
       private: false
   vars:
     proxmox_environment:

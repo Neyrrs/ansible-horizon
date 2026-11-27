@@ -2,9 +2,9 @@
 - name: Validate requested VM count
   ansible.builtin.assert:
     that:
-      - (survey_vm_count | default('') | string) is match('^[1-9][0-9]*$')
-      - (survey_vm_count | default(0) | int) <= (proxmox_max_vm_count | int)
-    fail_msg: "Set survey_vm_count to an integer from 1 to {{ proxmox_max_vm_count }}."
+      - (survey_vdi_count | default('') | string) is match('^[1-9][0-9]*$')
+      - (survey_vdi_count | default(0) | int) <= (proxmox_max_vm_count | int)
+    fail_msg: "Set survey_vdi_count to an integer from 1 to {{ proxmox_max_vm_count }}."
 
 - name: Validate the credentials needed for the domain join
   ansible.builtin.assert:
@@ -25,7 +25,7 @@
   ansible.builtin.include_tasks: provision_vm.yml
   vars:
     vm_name: "{{ proxmox_vm_prefix }}-{{ provision_batch_id }}-{{ '%02d' | format(vm_number) }}"
-  loop: "{{ range(1, (survey_vm_count | int) + 1) | list }}"
+  loop: "{{ range(1, (survey_vdi_count | int) + 1) | list }}"
   loop_control:
     loop_var: vm_number
     label: "{{ vm_name }}"
