@@ -1,0 +1,40 @@
+---
+- name: Verify that the Windows and domain join credentials are configured
+  ansible.builtin.assert:
+    that:
+      - windows_guest_user | default('', true) | trim | length > 0
+      - windows_guest_password | default('', true) | length > 0
+      - ad_join_user | default('', true) | trim | length > 0
+      - ad_join_password | default('', true) | length > 0
+    fail_msg: Set windows_guest_user, windows_guest_password, ad_join_user, and ad_join_password in the Vault.
+    quiet: true
+  register: ad_join_validation
+
+- name: Discover the Windows guest IPv4 after DHCP assigns it
+  vars:
+    guest_vm: "{{ guest_info.proxmox_vms | default([]) | first | default({}) }}"
+    guest_interfaces: "{{ guest_vm.network | default([]) }}"
+    guest_ip: >-
+      {{ guest_interfaces
+         | map(attribute='ip-addresses', default=[]) | flatten
+         | selectattr('ip-address-type', 'equalto', 'ipv4')
+         | map(attribute='ip-address')
+         | reject('match', '^(0[.]|127[.]|169[.]254[.])')
+         | first | default('') }}
+  block:
+    - name: Wait for an IPv4 address from DHCP via the QEMU Guest Agent
+      community.proxmox.proxmox_vm_info:
+        node: "{{ proxmox_node }}"
+        type: qemu
+        vmid: "{{ vm_result.vmid }}"
+        network: true
+      environment: "{{ proxmox_environment }}"
+      no_log: true
+      register: guest_info
+      until: guest_info is succeeded and guest_ip != ''
+      retries: "{{ proxmox_dhcp_retries | int }}"
+      delay: "{{ proxmox_dhcp_retry_delay | int }}"
+
+    - name: Save the guest IP
+      ansible.builtin.set_fact:
+        vm_result: "{{ vm_result | combine({'guest_ip': guest_ip}) }}"

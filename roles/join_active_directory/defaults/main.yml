@@ -2,3 +2,9 @@
 ad_domain: argi-ad.argi.local
 ad_ou: "OU=kpei-test,DC=agam,DC=lab"
 ad_dns_domain: agam.lab
+proxmox_dhcp_retries: 60
+proxmox_dhcp_retry_delay: 5
+ad_dns_server: "10.100.13.1"
+windows_guest_winrm_transport: ntlm
+windows_guest_winrm_scheme: http
+windows_guest_winrm_port: 5985

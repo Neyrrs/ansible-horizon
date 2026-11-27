@@ -2,7 +2,7 @@
 
 Playbook Ansible ini membuat VM Windows untuk VDI di Proxmox dan memasukkannya
 ke Active Directory. Playbook meminta jumlah VM, mengkloning dan menyalakan
-setiap VM, membaca IPv4 dari QEMU Guest Agent, lalu mengatur DNS dan menjalankan
+setiap VM, menunggu IPv4 dari DHCP melalui QEMU Guest Agent, lalu mengatur DNS dan menjalankan
 domain join lewat WinRM. Ringkasan di akhir menampilkan status setiap VM.
 Lihat [FLOW.md](FLOW.md) untuk alur provisioning.
 
@@ -45,9 +45,13 @@ ansible-galaxy collection install -r collections/requirements.yml -p collections
 - Atur `ad_dns_server`, `ad_domain`, dan `ad_ou` sesuai lingkungan. Nilai bisa
   ditambahkan ke `vars/vars.yml` untuk menggantikan default role.
 - Siapkan template Windows dengan QEMU Guest Agent aktif di Windows dan
-  di konfigurasi VM Proxmox. VM hasil clone perlu IPv4 dari DHCP atau konfigurasi
-  statis. Controller perlu akses ke API Proxmox dan WinRM pada VM (HTTP port
+  di konfigurasi VM Proxmox. Aktifkan DHCP pada adaptor jaringan Windows agar
+  setiap VM hasil clone mendapat IPv4 otomatis. Controller perlu akses ke API
+  Proxmox dan WinRM pada VM (HTTP port
   5985 dengan NTLM). VM perlu akses ke DNS dan domain controller.
+- Playbook mengecek IPv4 segera setelah VM menyala dan mencoba lagi hingga 60
+  kali dengan jeda 5 detik. Atur `proxmox_dhcp_retries` dan
+  `proxmox_dhcp_retry_delay` di `vars/vars.yml` bila perlu.
 
 ## 4. Siapkan kredensial dengan Ansible Vault
 
@@ -75,6 +79,6 @@ ansible-playbook -i localhost, playbook.yml --ask-vault-pass
 ```
 
 Masukkan password vault dan jumlah VM saat diminta. Untuk langsung menentukan
-jumlah VM, tambahkan `-e survey_vm_count=2` pada perintah kedua. Setiap run
+jumlah VM, tambahkan `-e survey_vdi_count=2` pada perintah kedua. Setiap run
 membuat batch baru. Cek ringkasan VM dan status domain join sebelum menjalankan
 ulang batch yang gagal karena VM yang sudah berhasil dibuat tetap ada.

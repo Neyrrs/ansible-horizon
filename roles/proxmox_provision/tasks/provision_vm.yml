@@ -1,15 +1,4 @@
 ---
-- name: Initialize tracking for the current VM
-  ansible.builtin.set_fact:
-    vm_result:
-      name: "{{ vm_name }}"
-      node: "{{ proxmox_node }}"
-      vmid: null
-      power_state: unknown
-      guest_ip: null
-      ad_join_state: pending
-      result: pending
-
 - name: Clone, start, and verify {{ vm_name }}
   block:
     - name: Clone the Proxmox template
@@ -62,13 +51,9 @@
         vm_result: >-
           {{ vm_result | combine({
             'power_state': power_state,
-            'ad_join_state': 'pending' if power_state == 'running' else 'skipped',
             'result': 'running' if power_state == 'running' else 'not_running'
           }) }}
 
-    - name: Join the provisioned VM to Active Directory
-      ansible.builtin.include_tasks: join_vm.yml
-      when: vm_result.power_state == 'running'
   rescue:
     - name: Record the failure based on the last completed step
       vars:
@@ -76,18 +61,9 @@
           pending: clone_failed
           cloned: start_failed
           started: status_check_failed
-          running: ad_join_failed
       ansible.builtin.set_fact:
-        vm_result: >-
-          {{ vm_result | combine({
-            'result': failure_by_result[vm_result.result],
-            'ad_join_state': 'failed' if vm_result.result == 'running' else 'skipped'
-          }) }}
+        vm_result: "{{ vm_result | combine({'result': failure_by_result[vm_result.result]}) }}"
 
     - name: Report the failed provisioning step and continue the batch
       ansible.builtin.debug:
         msg: "{{ vm_name }} failed at '{{ ansible_failed_task.name }}'."
-  always:
-    - name: Add the VM result to the batch
-      ansible.builtin.set_fact:
-        provision_results: "{{ provision_results + [vm_result] }}"

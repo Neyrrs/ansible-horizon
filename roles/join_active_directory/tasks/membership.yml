@@ -1,0 +1,33 @@
+---
+- name: Set the Active Directory DNS server in Windows
+  when: ad_dns_server
+  block:
+    - name: Configure DNS on the Windows network adapters
+      ansible.windows.win_dns_client:
+        adapter_names: '*'
+        dns_servers:
+          - "{{ ad_dns_server }}"
+      ignore_unreachable: true
+      register: ad_dns_config
+
+    - name: Fail if Windows could not be reached to configure DNS
+      ansible.builtin.fail:
+        msg: "The Windows guest became unreachable while configuring DNS."
+      when: ad_dns_config is unreachable
+
+- name: Join the Windows host to Active Directory
+  microsoft.ad.membership:
+    dns_domain_name: "{{ ad_domain }}"
+    domain_admin_user: "{{ ad_join_user }}"
+    domain_admin_password: "{{ ad_join_password }}"
+    domain_ou_path: "{{ ad_ou }}"
+    state: domain
+    reboot: true
+  no_log: true
+  ignore_unreachable: true
+  register: ad_membership
+
+- name: Fail the domain join if Windows could not be reached
+  ansible.builtin.fail:
+    msg: "The Windows guest became unreachable during the domain join."
+  when: ad_membership is unreachable

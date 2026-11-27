@@ -1,0 +1,25 @@
+---
+- name: Initialize tracking for the current VM
+  ansible.builtin.set_fact:
+    vm_result:
+      name: "{{ vm_name }}"
+      node: "{{ proxmox_node }}"
+      vmid: null
+      power_state: unknown
+      guest_ip: null
+      ad_join_state: skipped
+      result: pending
+
+- name: Provision the VM and configure the guest
+  block:
+    - name: Provision the VM in Proxmox
+      ansible.builtin.include_tasks: provision_vm.yml
+
+    - name: Join the provisioned VM to Active Directory
+      ansible.builtin.include_role:
+        name: join_active_directory
+      when: vm_result.result == 'running'
+  always:
+    - name: Add the VM result to the batch
+      ansible.builtin.set_fact:
+        provision_results: "{{ provision_results + [vm_result] }}"

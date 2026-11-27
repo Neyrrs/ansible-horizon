@@ -6,28 +6,20 @@
       - (survey_vdi_count | default(0) | int) <= (proxmox_max_vm_count | int)
     fail_msg: "Set survey_vdi_count to an integer from 1 to {{ proxmox_max_vm_count }}."
 
-- name: Validate the credentials needed for the domain join
-  ansible.builtin.assert:
-    that:
-      - windows_guest_user | default('') | length > 0
-      - windows_guest_password | default('') | length > 0
-      - ad_join_user | default('') | length > 0
-      - ad_join_password | default('') | length > 0
-    fail_msg: "Set windows_guest_user, windows_guest_password, ad_join_user, and ad_join_password in the Vault."
-  when: not ansible_check_mode
-
 - name: Create a batch ID from the current UTC time
   ansible.builtin.set_fact:
-    provision_batch_id: "{{ now(utc=true, fmt='%Y%m%d%H%M%S%f') }}"
+    provision_batch_id: "{{ now(utc=true) }}"
     provision_results: []
 
-- name: Provision each requested VM
-  ansible.builtin.include_tasks: provision_vm.yml
+- name: Provision and configure each requested VM
+  ansible.builtin.include_tasks: process_vm.yml
   vars:
     vm_name: "{{ proxmox_vm_prefix }}-{{ provision_batch_id }}-{{ '%02d' | format(vm_number) }}"
   loop: "{{ range(1, (survey_vdi_count | int) + 1) | list }}"
   loop_control:
+    # mengubah default vars name item to vm_number
     loop_var: vm_number
+    # giving label to the loop for better logging
     label: "{{ vm_name }}"
   when: not ansible_check_mode
 

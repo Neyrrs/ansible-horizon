@@ -8,7 +8,7 @@
     - ./vars/vault.yml
   vars_prompt:
     - name: survey_vdi_count
-      prompt: "Berapa VDI yang ingin dibuat?"
+      prompt: "Jumlah VDI yang ingin dibuat:"
       private: false
   vars:
     proxmox_environment:

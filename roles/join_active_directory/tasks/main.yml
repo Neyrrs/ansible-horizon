@@ -1,33 +1,37 @@
 ---
-- name: Set the Active Directory DNS server in Windows
-  when: ad_dns_server
+- name: Wait for the Windows guest and join Active Directory
   block:
-    - name: Configure DNS on the Windows network adapters
-      ansible.windows.win_dns_client:
-        adapter_names: '*'
-        dns_servers:
-          - "{{ ad_dns_server }}"
-      ignore_unreachable: true
-      register: ad_dns_config
+    - name: Validate join credentials and wait for the guest IPv4
+      ansible.builtin.include_tasks: validate.yml
 
-    - name: Fail if Windows could not be reached to configure DNS
-      ansible.builtin.fail:
-        msg: "The Windows guest became unreachable while configuring DNS."
-      when: ad_dns_config is unreachable
+    - name: Connect to the new Windows guest and join the domain
+      vars:
+        ansible_connection: winrm
+        ansible_user: "{{ windows_guest_user }}"
+        ansible_password: "{{ windows_guest_password }}"
+        ansible_winrm_transport: "{{ windows_guest_winrm_transport }}"
+        ansible_winrm_scheme: "{{ windows_guest_winrm_scheme }}"
+        ansible_port: "{{ windows_guest_winrm_port }}"
+      block:
+        - name: Run the Active Directory tasks on the new guest
+          ansible.builtin.include_tasks:
+            file: membership.yml
+            apply:
+              delegate_to: "{{ vm_result.guest_ip }}"
 
-- name: Join the Windows host to Active Directory
-  microsoft.ad.membership:
-    dns_domain_name: "{{ ad_domain }}"
-    domain_admin_user: "{{ ad_join_user }}"
-    domain_admin_password: "{{ ad_join_password }}"
-    domain_ou_path: "{{ ad_ou }}"
-    state: domain
-    reboot: true
-  no_log: true
-  ignore_unreachable: true
-  register: ad_membership
+    - name: Record the completed domain join
+      ansible.builtin.set_fact:
+        vm_result: "{{ vm_result | combine({'ad_join_state': 'joined'}) }}"
+  rescue:
+    - name: Record the guest network or domain join failure
+      ansible.builtin.set_fact:
+        vm_result: >-
+          {{ vm_result | combine({
+            'result': 'ad_join_validation_failed' if (ad_join_validation | default({})) is failed
+              else ('ad_join_failed' if vm_result.guest_ip else 'guest_ip_unavailable'),
+            'ad_join_state': 'failed'
+          }) }}
 
-- name: Fail the domain join if Windows could not be reached
-  ansible.builtin.fail:
-    msg: "The Windows guest became unreachable during the domain join."
-  when: ad_membership is unreachable
+    - name: Report the failed guest setup step
+      ansible.builtin.debug:
+        msg: "{{ vm_result.name }} failed at '{{ ansible_failed_task.name }}'."
