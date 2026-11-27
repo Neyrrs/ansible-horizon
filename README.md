@@ -82,3 +82,25 @@ Masukkan password vault dan jumlah VM saat diminta. Untuk langsung menentukan
 jumlah VM, tambahkan `-e survey_vdi_count=2` pada perintah kedua. Setiap run
 membuat batch baru. Cek ringkasan VM dan status domain join sebelum menjalankan
 ulang batch yang gagal karena VM yang sudah berhasil dibuat tetap ada.
+
+## 6. Daftarkan VDI ke Horizon Connection Server
+
+Untuk mengaktifkan registrasi setelah join AD, tambahkan konfigurasi berikut ke
+`vars/vars.yml` dan sesuaikan nama server serta path installer di dalam template Windows.
+
+```yaml
+horizon_registration_enabled: true
+horizon_connection_server: horizon.example.local
+horizon_agent_installer_path: 'C:\Installers\Horizon-Agent.exe'
+```
+
+Tambahkan `horizon_registration_user` dan `horizon_registration_password` ke
+`vars/vault.yml`. Gunakan akun domain yang berhak mendaftarkan agent ke Horizon.
+Role `join_horizon` menjalankan installer lokal di tiap VDI dalam mode unmanaged
+melalui `ansible.windows`, yang sudah tersedia di requirements collection.
+Siapkan template dengan file installer dan Windows yang belum terdaftar ke Horizon.
+
+Ringkasan `registration_submitted` berarti installer selesai. Cek VDI di
+**Settings → Registered Machines → Others** pada Horizon Console sebelum
+menambahkannya ke manual desktop pool.
+[Dokumentasi Omnissa](https://docs.omnissa.com/Desktops-and-Applications-in-Horizon-V2606/InstallHorizonAgentonaNonvSphereMachine/)

@@ -8,6 +8,7 @@
       power_state: unknown
       guest_ip: null
       ad_join_state: skipped
+      horizon_join_state: pending
       result: pending
 
 - name: Provision the VM and configure the guest
@@ -19,6 +20,12 @@
       ansible.builtin.include_role:
         name: join_active_directory
       when: vm_result.result == 'running'
+    - name: Register the VDI with Horizon Connection Server
+      ansible.builtin.include_role:
+        name: join_horizon
+      when:
+        - horizon_registration_enabled | default(false) | bool
+        - vm_result.ad_join_state == 'joined'
   always:
     - name: Add the VM result to the batch
       ansible.builtin.set_fact:

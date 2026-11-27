@@ -9,3 +9,7 @@ windows_guest_password: "<password-admin-lokal>"
 # Akun domain dengan izin join komputer ke Active Directory.
 ad_join_user: 'DOMAIN\akun-join'
 ad_join_password: "<password-akun-join>"
+
+# Akun domain yang berhak mendaftarkan Horizon Agent ke Connection Server.
+horizon_registration_user: 'DOMAIN\akun-registrasi'
+horizon_registration_password: "<password-akun-registrasi>"

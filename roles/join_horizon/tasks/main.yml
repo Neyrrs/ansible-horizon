@@ -1,0 +1,60 @@
+---
+- name: Register the Windows VDI with Horizon Connection Server
+  block:
+    - name: Validate the Horizon settings and registration credentials
+      ansible.builtin.assert:
+        that:
+          - horizon_connection_server | default('') is match('^[A-Za-z0-9][A-Za-z0-9.-]*$')
+          - horizon_agent_installer_path | default('') | length > 0
+          - horizon_registration_user | default('') is match('^[^"\r\n]+$')
+          - horizon_registration_password | default('') is match('^[^"\r\n]+$')
+        fail_msg: Check the Horizon server and installer path in vars.yml and the registration credentials in Vault. Credentials must not contain double quotes or line breaks.
+        quiet: true
+
+    - name: Install Horizon Agent on the Windows guest
+      vars:
+        ansible_connection: winrm
+        ansible_user: "{{ windows_guest_user }}"
+        ansible_password: "{{ windows_guest_password }}"
+        ansible_winrm_transport: "{{ windows_guest_winrm_transport | default('ntlm') }}"
+        ansible_winrm_scheme: "{{ windows_guest_winrm_scheme | default('http') }}"
+        ansible_port: "{{ windows_guest_winrm_port | default(5985) }}"
+      block:
+        - name: Run the staged Horizon Agent installer in unmanaged mode
+          ansible.windows.win_package:
+            path: "{{ horizon_agent_installer_path }}"
+            arguments: >-
+              /s /v"/qn VDM_VC_MANAGED_AGENT=0
+              VDM_SERVER_NAME={{ horizon_connection_server }}
+              VDM_SERVER_USERNAME=\"{{ horizon_registration_user }}\"
+              VDM_SERVER_PASSWORD=\"{{ horizon_registration_password }}\"
+              REBOOT=ReallySuppress"
+            state: present
+            wait_for_children: true
+          delegate_to: "{{ vm_result.guest_ip }}"
+          no_log: true
+          ignore_unreachable: true
+          register: horizon_install
+
+        - name: Check that the guest accepted the Horizon installation task
+          ansible.builtin.assert:
+            that: horizon_install is not unreachable
+            fail_msg: The Windows guest was unreachable during Horizon installation.
+            quiet: true
+
+        - name: Reboot the VDI if the Horizon installer requests it
+          ansible.windows.win_reboot:
+          delegate_to: "{{ vm_result.guest_ip }}"
+          when: horizon_install.reboot_required | default(false)
+
+    - name: Record the completed Horizon installation
+      ansible.builtin.set_fact:
+        vm_result: "{{ vm_result | combine({'horizon_join_state': 'registration_submitted'}) }}"
+  rescue:
+    - name: Record the Horizon registration failure
+      ansible.builtin.set_fact:
+        vm_result: "{{ vm_result | combine({'horizon_join_state': 'failed'}) }}"
+
+    - name: Report the failed Horizon step
+      ansible.builtin.debug:
+        msg: "{{ vm_result.name }} failed at '{{ ansible_failed_task.name }}'."

@@ -16,5 +16,7 @@
       PROXMOX_HOST: "{{ proxmox_api_host }}"
       PROXMOX_USER: "{{ proxmox_api_user }}"
       PROXMOX_PASSWORD: "{{ vault_proxmox_password | default(lookup('ansible.builtin.env', 'PROXMOX_PASSWORD'), true) }}"
-  roles:
-    - proxmox_provision
+  tasks:
+    - name: Provision and configure the requested VDIs
+      ansible.builtin.include_role:
+        name: proxmox_provision
