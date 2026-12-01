@@ -8,3 +8,4 @@ ad_dns_server: "10.100.13.1"
 windows_guest_winrm_transport: ntlm
 windows_guest_winrm_scheme: http
 windows_guest_winrm_port: 5985
+windows_guest_winrm_wait_timeout: 300

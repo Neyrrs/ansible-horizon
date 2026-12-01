@@ -1,6 +1,11 @@
 ---
+- name: Wait for WinRM to respond on the Windows guest
+  ansible.builtin.wait_for_connection:
+    timeout: "{{ windows_guest_winrm_wait_timeout | int }}"
+    sleep: 5
+
 - name: Set the Active Directory DNS server in Windows
-  when: ad_dns_server
+  when: (ad_dns_server | default('', true) | trim | length) > 0
   block:
     - name: Configure DNS on the Windows network adapters
       ansible.windows.win_dns_client:

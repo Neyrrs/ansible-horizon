@@ -14,6 +14,10 @@
   vars:
     guest_vm: "{{ guest_info.proxmox_vms | default([]) | first | default({}) }}"
     guest_interfaces: "{{ guest_vm.network | default([]) }}"
+    guest_api_error: "{{ guest_info.msg | default('') }}"
+    guest_api_permission_denied: >-
+      {{ guest_info is failed and
+         guest_api_error is search('(?i)(\\b(?:401|403)\\b|permission check failed)') }}
     guest_ip: >-
       {{ guest_interfaces
          | map(attribute='ip-addresses', default=[]) | flatten
@@ -31,10 +35,32 @@
       environment: "{{ proxmox_environment }}"
       no_log: true
       register: guest_info
-      until: guest_info is succeeded and guest_ip != ''
+      until: guest_api_permission_denied or (guest_info is succeeded and guest_ip != '')
       retries: "{{ proxmox_dhcp_retries | int }}"
       delay: "{{ proxmox_dhcp_retry_delay | int }}"
 
     - name: Save the guest IP
       ansible.builtin.set_fact:
         vm_result: "{{ vm_result | combine({'guest_ip': guest_ip}) }}"
+
+  rescue:
+    - name: Report why guest IPv4 discovery failed
+      ansible.builtin.fail:
+        msg: >-
+          Proxmox VM {{ vm_result.vmid }} on {{ proxmox_node }}:
+          {% if guest_api_permission_denied %}
+          Proxmox denied the guest-agent API request. Check the configured API
+          account's authentication and permission to query network-get-interfaces.
+          {% elif guest_info is failed and guest_api_error is search('(?i)guest agent is not running') %}
+          Proxmox reports that the QEMU Guest Agent is not running.
+          Check the QEMU Guest Agent service inside Windows.
+          {% elif guest_info.proxmox_vms is not defined %}
+          The Proxmox guest-agent API request failed. Check the Proxmox logs
+          for the network-get-interfaces request.
+          {% elif not guest_vm %}
+          The Proxmox API did not return this VM for the configured node and VMID.
+          {% elif not guest_interfaces %}
+          The QEMU Guest Agent returned no network interfaces.
+          {% else %}
+          The QEMU Guest Agent returned interfaces without a usable IPv4 address.
+          {% endif %}

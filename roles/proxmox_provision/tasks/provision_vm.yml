@@ -9,7 +9,7 @@
         storage: "{{ proxmox_storage }}"
         timeout: "{{ proxmox_clone_timeout | int }}"
         state: present
-      no_log: true
+      no_log: false
       environment: "{{ proxmox_environment }}"
       register: clone
 
