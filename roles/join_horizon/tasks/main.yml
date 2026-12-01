@@ -8,7 +8,7 @@
           - horizon_agent_installer_path | default('') | length > 0
           - horizon_registration_user | default('') is match('^[^"\r\n]+$')
           - horizon_registration_password | default('') is match('^[^"\r\n]+$')
-        fail_msg: Check the Horizon server and installer path in vars.yml and the registration credentials in Vault. Credentials must not contain double quotes or line breaks.
+        fail_msg: Check the Horizon server, installer path, and registration user in vars.yml and the registration password in Vault. Credentials must not contain double quotes or line breaks.
         quiet: true
 
     - name: Install Horizon Agent on the Windows guest

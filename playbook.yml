@@ -4,8 +4,8 @@
   connection: local
   gather_facts: false
   vars_files:
-    - ./vars/vars.yml
     - ./vars/vault.yml
+    - ./vars/vars.yml
   vars_prompt:
     - name: survey_vdi_count
       prompt: "Jumlah VDI yang ingin dibuat"
