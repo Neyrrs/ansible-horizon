@@ -32,7 +32,7 @@
             state: present
             wait_for_children: true
           delegate_to: "{{ vm_result.guest_ip }}"
-          no_log: true
+          no_log: false
           ignore_unreachable: true
           register: horizon_install
 
