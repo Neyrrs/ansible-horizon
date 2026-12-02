@@ -9,4 +9,4 @@ ad_ou: 'OU=vdi-ansible,DC=argi,DC=local'
 
 # Sesuaikan alamat server dan path installer di template Windows.
 horizon_connection_server: 'argi-horizon.argi.local'
-horizon_agent_installer_path: 'C:\Installers\Horizon-Agent.exe'
+horizon_agent_installer_path: 'C:\Users\argi\Desktop\Omnissa-Horizon-Agent-x86_64-2609-8.20.0-39774714737.exe'
