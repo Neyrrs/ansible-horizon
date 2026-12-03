@@ -24,7 +24,3 @@
       ansible.builtin.include_role:
         name: join_horizon
       when: vm_result.ad_join_state == 'joined'
-  always:
-    - name: Add the VM result to the batch
-      ansible.builtin.set_fact:
-        provision_results: "{{ provision_results + [vm_result] }}"

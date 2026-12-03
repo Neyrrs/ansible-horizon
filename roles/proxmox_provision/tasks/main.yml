@@ -6,6 +6,12 @@
       - (survey_vdi_count | default(0) | int) <= (proxmox_max_vm_count | int)
     fail_msg: "Set survey_vdi_count to an integer from 1 to {{ proxmox_max_vm_count }}."
 
+- name: Validate the parallel VM limit
+  ansible.builtin.assert:
+    that:
+      - (proxmox_parallelism | string) is match('^[1-9][0-9]*$')
+    fail_msg: Set proxmox_parallelism to a positive integer.
+
 - name: Verify that the Proxmox API password is configured
   ansible.builtin.assert:
     that:
@@ -17,47 +23,28 @@
 - name: Create a batch ID from the current UTC time
   ansible.builtin.set_fact:
     provision_batch_id: "{{ now(utc=true, fmt='%Y%m%d%H%M%S%f') }}"
-    provision_results: []
 
-- name: Provision and configure each requested VM
-  ansible.builtin.include_tasks: process_vm.yml
-  vars:
+- name: Read existing Proxmox VM IDs
+  community.proxmox.proxmox_vm_info:
+    type: all
+  environment: "{{ proxmox_environment }}"
+  no_log: true
+  register: existing_vms
+  when: not ansible_check_mode
+
+- name: Select a unique VMID range for this batch
+  ansible.builtin.set_fact:
+    provision_next_vmid: >-
+      {{ ([99] + (existing_vms.proxmox_vms | map(attribute='vmid') | map('int') | list)) | max + 1 }}
+  when: not ansible_check_mode
+
+- name: Add a worker for each requested VM
+  ansible.builtin.add_host:
+    name: "proxmox_vdi_worker_{{ '%04d' | format(vm_number) }}"
+    groups: proxmox_vdi_workers
     vm_name: "{{ proxmox_vm_prefix }}-{{ provision_batch_id }}-{{ '%02d' | format(vm_number) }}"
+    provision_vmid: "{{ (provision_next_vmid | int) + vm_number - 1 if not ansible_check_mode else omit }}"
   loop: "{{ range(1, (survey_vdi_count | int) + 1) | list }}"
   loop_control:
-    # mengubah default vars name item to vm_number
     loop_var: vm_number
-    # giving label to the loop for better logging
-    label: "{{ vm_name }}"
-  when: not ansible_check_mode
-
-- name: Report batch results
-  when: not ansible_check_mode
-  block:
-    - name: Publish batch statistics
-      ansible.builtin.set_stats:
-        data:
-          provision_batch_id: "{{ provision_batch_id }}"
-          provisioned_cluster: proxmox
-          provisioned_vms: "{{ provision_results }}"
-        per_host: false
-        aggregate: false
-
-    - name: Show each VM in the job log
-      ansible.builtin.debug:
-        msg: "{{ item }}"
-      loop: "{{ provision_results }}"
-      loop_control:
-        label: "{{ item.name }}"
-
-    - name: Fail the batch if any VM did not join Active Directory
-      ansible.builtin.assert:
-        that:
-          - provision_results | rejectattr('ad_join_state', 'equalto', 'joined') | list | length == 0
-        fail_msg: "Some VMs did not join Active Directory. See the per-VM results above."
-
-    - name: Fail the batch if any Horizon registration failed
-      ansible.builtin.assert:
-        that:
-          - provision_results | selectattr('horizon_join_state', 'equalto', 'failed') | list | length == 0
-        fail_msg: Some VMs failed Horizon registration. See the per-VM results above.
+    label: "VM {{ vm_number }}"

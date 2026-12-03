@@ -1,6 +1,7 @@
 proxmox_node: argi-proxmox
 proxmox_storage: 'local-lvm'
 proxmox_template: "vdi-template"
+proxmox_parallelism: 5
 proxmox_api_host: "10.100.36.216:8006"
 proxmox_api_user: "root@pam"
 

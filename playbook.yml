@@ -1,5 +1,5 @@
 ---
-- name: Provision VDI on Proxmox
+- name: Prepare the VDI provisioning batch
   hosts: localhost
   connection: local
   gather_facts: false
@@ -17,6 +17,39 @@
       PROXMOX_USER: "{{ proxmox_api_user }}"
       PROXMOX_PASSWORD: "{{ vault_proxmox_password | default(lookup('ansible.builtin.env', 'PROXMOX_PASSWORD'), true) }}"
   tasks:
-    - name: Provision and configure the requested VDIs
+    - name: Create workers for the requested VDIs
       ansible.builtin.include_role:
         name: proxmox_provision
+
+- name: Provision each VDI in parallel
+  hosts: proxmox_vdi_workers
+  connection: local
+  gather_facts: false
+  strategy: free
+  serial: "{{ proxmox_parallelism | int }}"
+  vars_files:
+    - ./vars/vault.yml
+    - ./vars/vars.yml
+  vars:
+    proxmox_environment:
+      PROXMOX_VALIDATE_CERTS: "false"
+      PROXMOX_HOST: "{{ proxmox_api_host }}"
+      PROXMOX_USER: "{{ proxmox_api_user }}"
+      PROXMOX_PASSWORD: "{{ vault_proxmox_password | default(lookup('ansible.builtin.env', 'PROXMOX_PASSWORD'), true) }}"
+  tasks:
+    - name: Provision and configure this VDI
+      ansible.builtin.include_role:
+        name: proxmox_provision
+        tasks_from: process_vm.yml
+      when: not ansible_check_mode
+
+- name: Report the VDI provisioning batch
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Report worker results
+      ansible.builtin.include_role:
+        name: proxmox_provision
+        tasks_from: report.yml
+      when: not ansible_check_mode
