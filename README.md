@@ -93,9 +93,10 @@ horizon_connection_server: horizon.example.local
 horizon_agent_installer_path: 'C:\Installers\Horizon-Agent.exe'
 ```
 
-Isi `horizon_registration_user` di `vars/vars.yml` dengan akun domain yang
-berhak mendaftarkan agent ke Horizon. Simpan `horizon_registration_password`
-di `vars/vault.yml`.
+Isi `horizon_registration_user` di `vars/vault.yml` dengan format
+`DOMAIN\akun-registrasi` atau `akun-registrasi@domain.local`. Gunakan YAML
+single quotes agar backslash tidak diproses sebagai escape character. Simpan
+`horizon_registration_password` di `vars/vault.yml`.
 Role `join_horizon` menjalankan installer lokal di tiap VDI dalam mode unmanaged
 melalui `ansible.windows`, yang sudah tersedia di requirements collection.
 Siapkan template dengan file installer dan Windows yang belum terdaftar ke Horizon.

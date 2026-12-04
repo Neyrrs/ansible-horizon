@@ -1,7 +1,7 @@
 # Flow provisioning saat ini
 
 1. User isi jumlah VM.
-2. Proxmox clone template dan menyalakan VM.
+2. Proxmox clone template, menyalakan VM, dan memberi VM serta hostname Windows nama yang sama.
 3. Ansible menunggu QEMU Guest Agent melaporkan IPv4 Windows dari DHCP dan mengabaikan alamat loopback serta link-local.
 4. Ansible mengatur DNS Active Directory di Windows lewat WinRM.
 5. Windows join domain.
