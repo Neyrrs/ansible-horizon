@@ -7,15 +7,18 @@
           - horizon_connection_server | default('') is match('^[A-Za-z0-9][A-Za-z0-9.-]*$')
           - horizon_agent_installer_path | default('') | length > 0
           - horizon_registration_user | default('') is match('^[^"\r\n]+$')
+          - horizon_registration_user | default('') is match('^.*[\\\\@].*$')
+          - horizon_registration_user | default('') | regex_search('[\x00-\x1f\x7f]') is none
           - horizon_registration_password | default('') is match('^[^"\r\n]+$')
-        fail_msg: Check the Horizon server, installer path, and registration user in vars.yml and the registration password in Vault. Credentials must not contain double quotes or line breaks.
+          - horizon_registration_password | default('') | regex_search('[\x00-\x1f\x7f]') is none
+        fail_msg: Check the Horizon server, installer path, and Horizon registration credentials in the existing vars and Vault files. Use single quotes for YAML values containing backslashes; credentials must not contain control characters, double quotes, or line breaks.
         quiet: true
 
     - name: Install Horizon Agent on the Windows guest
       vars:
         ansible_connection: winrm
-        ansible_user: "{{ windows_guest_user }}"
-        ansible_password: "{{ windows_guest_password }}"
+        ansible_user: "{{ horizon_winrm_user | default(windows_guest_user) }}"
+        ansible_password: "{{ horizon_winrm_password | default(windows_guest_password) }}"
         ansible_winrm_transport: "{{ windows_guest_winrm_transport | default('ntlm') }}"
         ansible_winrm_scheme: "{{ windows_guest_winrm_scheme | default('http') }}"
         ansible_port: "{{ windows_guest_winrm_port | default(5985) }}"
@@ -24,10 +27,11 @@
           ansible.windows.win_package:
             path: "{{ horizon_agent_installer_path }}"
             arguments: >-
-              /s /v"/qn VDM_VC_MANAGED_AGENT=0
+              /s /v"/qn /l*v C:\Windows\Temp\horizon-agent-install.log
+              VDM_VC_MANAGED_AGENT=0
               VDM_SERVER_NAME={{ horizon_connection_server }}
-              VDM_SERVER_USERNAME=\"{{ horizon_registration_user }}\"
-              VDM_SERVER_PASSWORD=\"{{ horizon_registration_password }}\"
+              VDM_SERVER_USERNAME={{ horizon_registration_user }}
+              VDM_SERVER_PASSWORD={{ horizon_registration_password }}
               REBOOT=ReallySuppress"
             state: present
             wait_for_children: true
@@ -45,7 +49,11 @@
             fail_msg: >-
               Horizon Agent installation failed (return code
               {{ horizon_install.rc | default('not reported') }}).
+<<<<<<< HEAD
               Check the installer log on the guest.
+=======
+              Check C:\Windows\Temp\horizon-agent-install.log on the guest.
+>>>>>>> origin/staging
             quiet: true
 
         - name: Reboot the VDI if the Horizon installer requests it

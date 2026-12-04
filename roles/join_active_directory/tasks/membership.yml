@@ -4,6 +4,7 @@
     timeout: "{{ windows_guest_winrm_wait_timeout | int }}"
     sleep: 5
 
+<<<<<<< HEAD
 - name: Set the unique Windows computer name
   ansible.windows.win_hostname:
     name: "{{ windows_computer_name }}"
@@ -12,6 +13,22 @@
 - name: Reboot Windows to apply the computer name
   ansible.windows.win_reboot:
   when: windows_hostname.reboot_required
+=======
+- name: Set the Windows hostname to the VM name
+  ansible.windows.win_hostname:
+    name: "{{ vm_result.name }}"
+  register: windows_hostname
+
+- name: Reboot after changing the Windows hostname
+  ansible.windows.win_reboot:
+  when: windows_hostname.reboot_required | default(false)
+
+- name: Wait for WinRM after the hostname reboot
+  ansible.builtin.wait_for_connection:
+    timeout: "{{ windows_guest_winrm_wait_timeout | int }}"
+    sleep: 5
+  when: windows_hostname.reboot_required | default(false)
+>>>>>>> origin/staging
 
 - name: Set the Active Directory DNS server in Windows
   when: (ad_dns_server | default('', true) | trim | length) > 0

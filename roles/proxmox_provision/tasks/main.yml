@@ -4,7 +4,10 @@
     that:
       - (survey_vdi_count | default('') | string) is match('^[1-9][0-9]*$')
       - (survey_vdi_count | default(0) | int) <= (proxmox_max_vm_count | int)
-    fail_msg: "Set survey_vdi_count to an integer from 1 to {{ proxmox_max_vm_count }}."
+      - (survey_vdi_count | default(0) | int) <= 99
+      - (proxmox_vm_prefix | default('') | length) <= 3
+      - proxmox_vm_prefix is match('^[A-Za-z0-9-]+$')
+    fail_msg: "Set survey_vdi_count to an integer from 1 to {{ [proxmox_max_vm_count | int, 99] | min }}."
 
 - name: Validate the parallel VM limit
   ansible.builtin.assert:
@@ -22,8 +25,13 @@
 
 - name: Create a batch ID from the current UTC time
   ansible.builtin.set_fact:
+<<<<<<< HEAD
     provision_batch_id: "{{ now(utc=true, fmt='%Y%m%d%H%M%S%f') }}"
     hostname_batch_id: "{{ now(utc=true, fmt='%s') }}"
+=======
+    provision_batch_id: "{{ now(utc=true, fmt='%m%d%H%M') }}"
+    provision_results: []
+>>>>>>> origin/staging
 
 - name: Read existing Proxmox VM IDs
   community.proxmox.proxmox_vm_info:
