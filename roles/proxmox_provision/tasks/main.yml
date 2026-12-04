@@ -23,6 +23,7 @@
 - name: Create a batch ID from the current UTC time
   ansible.builtin.set_fact:
     provision_batch_id: "{{ now(utc=true, fmt='%Y%m%d%H%M%S%f') }}"
+    hostname_batch_id: "{{ now(utc=true, fmt='%s') }}"
 
 - name: Read existing Proxmox VM IDs
   community.proxmox.proxmox_vm_info:
@@ -43,6 +44,7 @@
     name: "proxmox_vdi_worker_{{ '%04d' | format(vm_number) }}"
     groups: proxmox_vdi_workers
     vm_name: "{{ proxmox_vm_prefix }}-{{ provision_batch_id }}-{{ '%02d' | format(vm_number) }}"
+    windows_computer_name: "V{{ hostname_batch_id }}{{ '%03d' | format(vm_number) }}"
     provision_vmid: "{{ (provision_next_vmid | int) + vm_number - 1 if not ansible_check_mode else omit }}"
   loop: "{{ range(1, (survey_vdi_count | int) + 1) | list }}"
   loop_control:

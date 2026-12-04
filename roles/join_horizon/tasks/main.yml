@@ -32,14 +32,20 @@
             state: present
             wait_for_children: true
           delegate_to: "{{ vm_result.guest_ip }}"
-          no_log: false
+          no_log: true
+          failed_when: false
           ignore_unreachable: true
           register: horizon_install
 
-        - name: Check that the guest accepted the Horizon installation task
+        - name: Check the Horizon Agent installer result
           ansible.builtin.assert:
-            that: horizon_install is not unreachable
-            fail_msg: The Windows guest was unreachable during Horizon installation.
+            that:
+              - horizon_install is not unreachable
+              - (horizon_install.rc | default(-1) | int) in [0, 3010]
+            fail_msg: >-
+              Horizon Agent installation failed (return code
+              {{ horizon_install.rc | default('not reported') }}).
+              Check the installer log on the guest.
             quiet: true
 
         - name: Reboot the VDI if the Horizon installer requests it

@@ -4,8 +4,9 @@ Playbook Ansible ini membuat VM Windows untuk VDI di Proxmox dan memasukkannya
 ke Active Directory. Playbook meminta jumlah VM, lalu memproses beberapa VM sekaligus (default 5).
 Proses clone template dijalankan satu per satu untuk menghindari lock Proxmox;
 setelah clone selesai, tiap VM lanjut dinyalakan, menunggu IPv4 dari DHCP melalui
-QEMU Guest Agent, lalu DNS diatur dan domain join dijalankan lewat WinRM secara
-paralel. Ringkasan di akhir menampilkan status setiap VM.
+QEMU Guest Agent, mengganti hostname Windows menjadi nama unik yang pendek,
+lalu DNS diatur dan domain join dijalankan lewat WinRM secara paralel.
+Ringkasan di akhir menampilkan status setiap VM.
 Lihat [FLOW.md](FLOW.md) untuk alur provisioning.
 
 ## 1. Siapkan controller
