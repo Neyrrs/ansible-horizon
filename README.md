@@ -87,6 +87,8 @@ ansible-playbook -i localhost, playbook.yml --ask-vault-pass
 ```
 
 Enter the Vault password, then enter the number of VDIs to create.
+VDIs are processed sequentially from an in-memory queue on the Ansible
+controller; the playbook does not create worker hosts.
 
 To set the VDI count directly:
 

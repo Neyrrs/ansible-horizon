@@ -1,11 +1,15 @@
-# Flow provisioning saat ini
+# Flow provisioning VDI
 
-1. User isi jumlah VM.
-2. Proxmox clone template, menyalakan VM, dan memberi VM serta hostname Windows nama yang sama.
-3. Ansible menunggu QEMU Guest Agent melaporkan IPv4 Windows dari DHCP dan mengabaikan alamat loopback serta link-local.
-4. Ansible mengatur DNS Active Directory di Windows lewat WinRM.
-5. Windows join domain.
-6. Setelah join domain berhasil, Ansible menjalankan installer Horizon Agent yang sudah ada di template. Playbook menampilkan hasil tiap VM.
-## Kendala
+## Alur antrean
 
-Jika IPv4 belum tersedia setelah semua percobaan, ringkasan mencatat `guest_ip_unavailable` dan playbook lanjut ke VM berikutnya. Join domain untuk VM tersebut dilewati.
+1. User mengisi jumlah VM yang ingin dibuat.
+2. Playbook membuat antrean VM dan memilih rentang VMID yang tersedia di Proxmox.
+3. Ansible memproses antrean satu per satu di `localhost` (tanpa host worker): clone template, menyalakan VM, dan memverifikasi statusnya.
+4. Untuk setiap VM, Ansible menunggu QEMU Guest Agent melaporkan IPv4 Windows dari DHCP dan mengabaikan alamat loopback serta link-local.
+5. Ansible mengatur DNS Active Directory di Windows lewat WinRM, mengganti hostname, lalu join domain.
+6. Setelah join domain berhasil, Ansible menjalankan installer Horizon Agent yang sudah ada di template.
+7. Setelah seluruh antrean selesai, playbook menampilkan hasil tiap VM.
+
+## Penanganan kegagalan
+
+Jika IPv4 belum tersedia setelah semua percobaan, hasil VM mencatat `guest_ip_unavailable`; antrean berlanjut ke VM berikutnya dan proses join domain untuk VM tersebut dilewati.

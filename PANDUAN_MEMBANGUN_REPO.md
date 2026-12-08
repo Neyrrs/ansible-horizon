@@ -108,10 +108,9 @@ changes to Git, make sure no plaintext secrets are included.
 
 - In [vars/vars.yml](vars/vars.yml), set the Proxmox API address and account,
   node, storage, and Windows template name. The API account needs permission to
-  clone and start VMs and to read guest status and network information. Set
-  `proxmox_parallelism` to control the maximum number of VMs processed
-  concurrently. Adjust `forks` in [ansible.cfg](ansible.cfg) as well if you
-  need a limit higher than 5.
+  clone and start VMs and to read guest status and network information. VMs are
+  processed sequentially from an in-memory queue on `localhost`; no worker
+  hosts or parallelism setting are used.
 - Set `ad_dns_server`, `ad_domain`, and `ad_ou` for your environment. You can
   add values to `vars/vars.yml` to override the role defaults.
 - Prepare the Windows template with QEMU Guest Agent enabled in Windows and in

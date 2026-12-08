@@ -9,12 +9,6 @@
       - proxmox_vm_prefix is match('^[A-Za-z0-9-]+$')
     fail_msg: "Set survey_vdi_count to an integer from 1 to {{ [proxmox_max_vm_count | int, 99] | min }}."
 
-- name: Validate the parallel VM limit
-  ansible.builtin.assert:
-    that:
-      - (proxmox_parallelism | string) is match('^[1-9][0-9]*$')
-    fail_msg: Set proxmox_parallelism to a positive integer.
-
 - name: Verify that the Proxmox API password is configured
   ansible.builtin.assert:
     that:
@@ -25,13 +19,10 @@
 
 - name: Create a batch ID from the current UTC time
   ansible.builtin.set_fact:
-<<<<<<< HEAD
     provision_batch_id: "{{ now(utc=true, fmt='%Y%m%d%H%M%S%f') }}"
     hostname_batch_id: "{{ now(utc=true, fmt='%s') }}"
-=======
-    provision_batch_id: "{{ now(utc=true, fmt='%m%d%H%M') }}"
+    provision_queue: []
     provision_results: []
->>>>>>> origin/staging
 
 - name: Read existing Proxmox VM IDs
   community.proxmox.proxmox_vm_info:
@@ -47,13 +38,14 @@
       {{ ([99] + (existing_vms.proxmox_vms | map(attribute='vmid') | map('int') | list)) | max + 1 }}
   when: not ansible_check_mode
 
-- name: Add a worker for each requested VM
-  ansible.builtin.add_host:
-    name: "proxmox_vdi_worker_{{ '%04d' | format(vm_number) }}"
-    groups: proxmox_vdi_workers
-    vm_name: "{{ proxmox_vm_prefix }}-{{ provision_batch_id }}-{{ '%02d' | format(vm_number) }}"
-    windows_computer_name: "V{{ hostname_batch_id }}{{ '%03d' | format(vm_number) }}"
-    provision_vmid: "{{ (provision_next_vmid | int) + vm_number - 1 if not ansible_check_mode else omit }}"
+- name: Add each requested VM to the provisioning queue
+  ansible.builtin.set_fact:
+    provision_queue: >-
+      {{ provision_queue + [{
+        'vm_name': proxmox_vm_prefix ~ '-' ~ provision_batch_id ~ '-' ~ ('%02d' | format(vm_number)),
+        'windows_computer_name': 'V' ~ hostname_batch_id ~ ('%03d' | format(vm_number)),
+        'provision_vmid': ((provision_next_vmid | int) + vm_number - 1) if not ansible_check_mode else 0
+      }] }}
   loop: "{{ range(1, (survey_vdi_count | int) + 1) | list }}"
   loop_control:
     loop_var: vm_number

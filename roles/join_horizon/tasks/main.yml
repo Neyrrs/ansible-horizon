@@ -49,11 +49,7 @@
             fail_msg: >-
               Horizon Agent installation failed (return code
               {{ horizon_install.rc | default('not reported') }}).
-<<<<<<< HEAD
-              Check the installer log on the guest.
-=======
               Check C:\Windows\Temp\horizon-agent-install.log on the guest.
->>>>>>> origin/staging
             quiet: true
 
         - name: Reboot the VDI if the Horizon installer requests it

@@ -1,5 +1,5 @@
 ---
-- name: Prepare the VDI provisioning batch
+- name: Process the VDI provisioning queue
   hosts: localhost
   connection: local
   gather_facts: false
@@ -17,38 +17,25 @@
       PROXMOX_USER: "{{ proxmox_api_user }}"
       PROXMOX_PASSWORD: "{{ vault_proxmox_password | default(lookup('ansible.builtin.env', 'PROXMOX_PASSWORD'), true) }}"
   tasks:
-    - name: Create workers for the requested VDIs
+    - name: Prepare the VDI provisioning queue
       ansible.builtin.include_role:
         name: proxmox_provision
 
-- name: Provision each VDI in parallel
-  hosts: proxmox_vdi_workers
-  connection: local
-  gather_facts: false
-  strategy: free
-  serial: "{{ proxmox_parallelism | int }}"
-  vars_files:
-    - ./vars/vault.yml
-    - ./vars/vars.yml
-  vars:
-    proxmox_environment:
-      PROXMOX_VALIDATE_CERTS: "false"
-      PROXMOX_HOST: "{{ proxmox_api_host }}"
-      PROXMOX_USER: "{{ proxmox_api_user }}"
-      PROXMOX_PASSWORD: "{{ vault_proxmox_password | default(lookup('ansible.builtin.env', 'PROXMOX_PASSWORD'), true) }}"
-  tasks:
-    - name: Provision and configure this VDI
+    - name: Process each VDI from the queue
       ansible.builtin.include_role:
         name: proxmox_provision
         tasks_from: process_vm.yml
+      vars:
+        vm_name: "{{ queued_vm.vm_name }}"
+        windows_computer_name: "{{ queued_vm.windows_computer_name }}"
+        provision_vmid: "{{ queued_vm.provision_vmid }}"
+      loop: "{{ provision_queue }}"
+      loop_control:
+        loop_var: queued_vm
+        label: "{{ queued_vm.vm_name }}"
       when: not ansible_check_mode
 
-- name: Report the VDI provisioning batch
-  hosts: localhost
-  connection: local
-  gather_facts: false
-  tasks:
-    - name: Report worker results
+    - name: Report queue results
       ansible.builtin.include_role:
         name: proxmox_provision
         tasks_from: report.yml

@@ -1,21 +1,14 @@
 ---
-- name: Collect results from all VM workers
-  ansible.builtin.set_fact:
-    provision_results: >-
-      {{ groups['proxmox_vdi_workers']
-         | map('extract', hostvars, 'vm_result')
-         | list }}
-
 - name: Publish batch statistics
   ansible.builtin.set_stats:
     data:
-      provision_batch_id: "{{ hostvars['localhost'].provision_batch_id }}"
+      provision_batch_id: "{{ provision_batch_id }}"
       provisioned_cluster: proxmox
       provisioned_vms: "{{ provision_results }}"
     per_host: false
     aggregate: false
 
-- name: Show each VM in the job log
+- name: Show each queued VM result in the job log
   ansible.builtin.debug:
     msg: "{{ item }}"
   loop: "{{ provision_results }}"
